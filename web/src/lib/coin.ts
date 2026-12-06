@@ -100,7 +100,7 @@ export async function mountCoin(host: HTMLElement, opts: { reduced: boolean; spl
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, 0, opts.split ? 4.3 : 6.2);
+  camera.position.set(0, 0, opts.split ? 4.3 : 5.1);
 
   const rim = new THREE.MeshStandardMaterial({ color: 0xc9d4e4, metalness: 1, roughness: 0.28 });
   const top = new THREE.MeshStandardMaterial({ map: opts.split ? splitTexture() : faceTexture(0), metalness: 0.55, roughness: 0.32 });
@@ -122,15 +122,17 @@ export async function mountCoin(host: HTMLElement, opts: { reduced: boolean; spl
   const blue = new THREE.DirectionalLight(0x7fa8ff, 1.2); blue.position.set(-3, -1, 2); scene.add(blue);
 
   // state on one clock
-  const st = { angle: opts.angle ?? -0.35, vel: opts.reduced ? 0 : 0.9, target: 0.9, mode: 'idle' as 'idle' | 'spin' | 'settle', t: 0, px: 0, py: 0 };
+  const st = { angle: opts.angle ?? -0.35, vel: opts.reduced ? 0 : 0.9, target: opts.reduced ? 0 : 0.9, mode: 'idle' as 'idle' | 'spin' | 'settle', t: 0, px: 0, py: 0 };
   // the angle turns around X (a real flip). angle ≡ 0 → |0⟩ faces camera, angle ≡ π → |1⟩.
   pivot.rotation.order = 'YXZ';
 
+  let rendered: number | null = null;
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    rendered = null;
   };
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
 
@@ -154,9 +156,12 @@ export async function mountCoin(host: HTMLElement, opts: { reduced: boolean; spl
     }
     pivot.rotation.x = st.angle;
     pivot.position.y = opts.reduced ? 0 : Math.sin(st.t * 1.3) * 0.06;
-    tilt.rotation.y += ((st.px * 0.35) - tilt.rotation.y) * Math.min(1, d * 4);
-    tilt.rotation.x += ((st.py * 0.2) - tilt.rotation.x) * Math.min(1, d * 4);
-    tilt.rotation.z = Math.sin(st.t * 0.7) * 0.05;
+    if (!opts.reduced) {
+      tilt.rotation.y += ((st.px * 0.35) - tilt.rotation.y) * Math.min(1, d * 4);
+      tilt.rotation.x += ((st.py * 0.2) - tilt.rotation.x) * Math.min(1, d * 4);
+      tilt.rotation.z = Math.sin(st.t * 0.7) * 0.05;
+    } else if (rendered === st.angle) return; // reduced motion: a still coin, redrawn only when the face changes
+    rendered = st.angle;
     renderer.render(scene, camera);
   };
   gsap.ticker.add(tick);

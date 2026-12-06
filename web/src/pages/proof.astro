@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Proof" description="Live proof for Qflip: the ledger contract, every on-chain result, the raw IBM Quantum job data and the keeper status. Recheck any result in your browser.">
   <section class="page">
-    <div class="page__head">
+    <div class="page__head" data-ket="⟨ψ|ψ⟩">
       <p class="mono-label">Proof · live</p>
       <h1 class="page__h1" data-split="lines" data-intro>Everything, checkable</h1>
       <p class="page__lead">Every number on this page comes from Robinhood Chain or from the published job data. Pick any result and recheck it here: your browser reads the chain directly, downloads the job bits and recomputes the outcome.</p>
@@ -18,18 +18,18 @@ import Base from '../layouts/Base.astro';
       <div class="panel">
         <p class="mono-label">Keeper status</p>
         <dl class="mini">
-          <div><dt>Status</dt><dd data-h-ok>–</dd></div>
-          <div><dt>Last block read</dt><dd class="mono" data-h-block>–</dd></div>
-          <div><dt>Last update</dt><dd class="mono" data-h-at>–</dd></div>
-          <div><dt>Last keeper tx</dt><dd class="mono" data-h-tx>–</dd></div>
+          <div><dt>Status</dt><dd data-h-ok>…</dd></div>
+          <div><dt>Last block read</dt><dd class="mono" data-h-block>…</dd></div>
+          <div><dt>Last update</dt><dd class="mono" data-h-at>…</dd></div>
+          <div><dt>Last keeper tx</dt><dd class="mono" data-h-tx>…</dd></div>
         </dl>
         <p class="links"><a class="ulink" href="/api/health" target="_blank" rel="noopener">/api/health</a></p>
       </div>
       <div class="panel">
         <p class="mono-label">Code</p>
         <dl class="mini">
-          <div><dt>Repository</dt><dd data-c-repo>Publishing soon</dd></div>
-          <div><dt>Deployed commit</dt><dd class="mono" data-c-commit>–</dd></div>
+          <div><dt>Repository</dt><dd data-c-repo><a class="ulink" href="https://github.com/qfliphq/qflip" target="_blank" rel="noopener">github.com/qfliphq/qflip</a></dd></div>
+          <div><dt>Deployed commit</dt><dd class="mono" data-c-commit>…</dd></div>
         </dl>
       </div>
     </div>
@@ -94,6 +94,9 @@ import Base from '../layouts/Base.astro';
     if (!tbody) return;
     let ledger = '';
     let explorer = 'https://explorer.mainnet.chain.robinhood.com';
+    // only touch the DOM when the HTML actually changed (re-rendering every poll detaches hovered/focused links)
+    const last = new WeakMap<Element, string>();
+    const put = (el: Element, html: string) => { if (last.get(el) !== html) { last.set(el, html); el.innerHTML = html; } };
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const load = async () => {
       try {
@@ -106,12 +109,12 @@ import Base from '../layouts/Base.astro';
           (document.querySelector('[data-ledger-links]') as HTMLElement).hidden = false;
         }
         document.querySelector('[data-h-ok]')!.textContent = h.ok ? 'Running' : 'Degraded';
-        document.querySelector('[data-h-block]')!.textContent = h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '–';
-        document.querySelector('[data-h-at]')!.textContent = h.indexer?.lastIndexedAt ? ago(h.indexer.lastIndexedAt) : '–';
-        document.querySelector('[data-h-tx]')!.textContent = h.keeper?.lastTxAt ? ago(h.keeper.lastTxAt) : '–';
-        tbody.innerHTML = f.rows.length ? f.rows.map((r) => `<tr><td>${r.id}</td><td>${r.kind}${r.external ? ' (direct)' : ''}</td><td>${r.kind === 'flip' ? r.outcome : `#${(r.result ?? 0) + 1} of ${r.entries ?? '?'}`}</td><td class="mono">${esc(shortJob(r.jobId))}</td><td class="mono">${esc(r.backend ?? '')}</td><td class="mono">${r.bitOffset}</td><td class="mono">${r.block ?? ''}</td><td><a href="${explorer}/tx/${r.fulfillTx}" target="_blank" rel="noopener">${shortHash(r.fulfillTx)}</a></td><td><a href="/proof?id=${r.id}#verify" data-recheck="${r.id}">Recheck</a></td></tr>`).join('') : '<tr><td colspan="9">No results yet.</td></tr>';
+        document.querySelector('[data-h-block]')!.textContent = h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '…';
+        document.querySelector('[data-h-at]')!.textContent = h.indexer?.lastIndexedAt ? ago(h.indexer.lastIndexedAt) : '…';
+        document.querySelector('[data-h-tx]')!.textContent = h.keeper?.lastTxAt ? ago(h.keeper.lastTxAt) : '…';
+        put(tbody, f.rows.length ? f.rows.map((r) => `<tr><td>${r.id}</td><td>${r.kind}${r.external ? ' (direct)' : ''}</td><td>${r.kind === 'flip' ? r.outcome : `#${(r.result ?? 0) + 1} of ${r.entries ?? '?'}`}</td><td class="mono">${esc(shortJob(r.jobId))}</td><td class="mono">${esc(r.backend ?? '')}</td><td class="mono">${r.bitOffset}</td><td class="mono">${r.block ?? ''}</td><td><a href="${explorer}/tx/${r.fulfillTx}" target="_blank" rel="noopener">${shortHash(r.fulfillTx)}</a></td><td><a href="/proof?id=${r.id}#verify" data-recheck="${r.id}">Recheck</a></td></tr>`).join('') : '<tr><td colspan="9">No results yet.</td></tr>');
         const jobs = await fetch('/api/jobs').then((r) => r.json());
-        document.querySelector('[data-jobs]')!.innerHTML = jobs.jobs.length ? jobs.jobs.slice().reverse().map((j: any) => `<tr><td class="mono">${esc(j.jobId)}</td><td>${j.source === 'ibm' ? 'IBM Quantum' : esc(j.source)}</td><td class="mono">${esc(j.backend)}</td><td>${j.shots}</td><td>${j.used}</td><td class="mono">${esc(utc(j.finished))}</td><td><a href="/api/job/${encodeURIComponent(j.jobId)}" target="_blank" rel="noopener">Bits (JSON)</a></td></tr>`).join('') : '<tr><td colspan="7">Waiting for the first job.</td></tr>';
+        put(document.querySelector('[data-jobs]')!, jobs.jobs.length ? jobs.jobs.slice().reverse().map((j: any) => `<tr><td class="mono">${esc(j.jobId)}</td><td>${j.source === 'ibm' ? 'IBM Quantum' : esc(j.source)}</td><td class="mono">${esc(j.backend)}</td><td>${j.shots}</td><td>${j.used}</td><td class="mono">${esc(utc(j.finished))}</td><td><a href="/api/job/${encodeURIComponent(j.jobId)}" target="_blank" rel="noopener">Bits (JSON)</a></td></tr>`).join('') : '<tr><td colspan="7">Waiting for the first job.</td></tr>');
       } catch { tbody.innerHTML = '<tr><td colspan="9">Feed is reconnecting.</td></tr>'; }
       try {
         const c = await getConfig();
@@ -120,7 +123,7 @@ import Base from '../layouts/Base.astro';
       } catch {}
     };
     load();
-    const t = setInterval(load, 10000);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 10000);
 
     const form = document.querySelector<HTMLFormElement>('[data-vform]')!;
     const list = document.querySelector<HTMLElement>('[data-checks]')!;

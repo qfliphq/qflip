@@ -3,13 +3,14 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="How it works" description="How Qflip turns IBM Quantum measurements into coin flips and fair draws, what is written on Robinhood Chain, and how to recheck any result yourself.">
   <section class="page">
-    <div class="page__head">
+    <div class="page__head" data-ket="H|0⟩">
       <p class="mono-label">Docs</p>
       <h1 class="page__h1" data-split="lines" data-intro>How Qflip works</h1>
       <p class="page__lead">Short version: a qubit is measured on IBM hardware, the bits are published, and each result takes the next unused bit with a record on Robinhood Chain.</p>
     </div>
+    <div class="docs-wrap">
     <article class="prose">
-      <h2>The circuit</h2>
+      <h2 id="the-circuit">The circuit</h2>
       <p>One qubit starts in |0⟩. A Hadamard gate puts it into an equal superposition of |0⟩ and |1⟩. Measuring it gives 0 or 1 with equal odds, decided by the measurement itself. In OpenQASM 3:</p>
       <pre><code>OPENQASM 3.0; include "stdgates.inc";
 bit[1] c; qubit[1] q;
@@ -17,23 +18,23 @@ h q[0];
 c[0] = measure q[0];</code></pre>
       <p>Qflip runs this circuit on a real IBM Quantum backend through the IBM Quantum open plan, with thousands of shots per job. Each shot is one bit. Real hardware is not perfectly balanced, so the share of ones in each job is shown on the Proof page.</p>
 
-      <h2>Why batches</h2>
+      <h2 id="why-batches">Why batches</h2>
       <p>The open plan queue can take minutes or longer, which is too slow for a button. So the keeper runs a job ahead of time, stores its bits in shot order and publishes them. Results consume the bits strictly in order, each bit at most once.</p>
 
-      <h2>A flip, step by step</h2>
+      <h2 id="a-flip-step-by-step">A flip, step by step</h2>
       <ol>
         <li>The keeper calls <code>request(listHash, kind)</code> on the ledger contract. The <code>Requested</code> event is now on-chain.</li>
         <li>It takes the next unused bit of the current job. 0 is heads, 1 is tails.</li>
         <li>It calls <code>fulfill(id, result, jobId, backend, bitOffset)</code>. The <code>Fulfilled</code> event stores the result with the job ID, the backend and the bit position.</li>
       </ol>
 
-      <h2>A draw</h2>
+      <h2 id="a-draw">A draw</h2>
       <p>The list is joined with newlines and hashed with keccak256. That hash goes on-chain in the request. To pick among n entries, Qflip reads k = ceil(log2 n) bits as a binary number. If it is n or more, it reads the next k bits (rejection sampling), so every entry has the same chance.</p>
 
-      <h2>Recheck any result</h2>
+      <h2 id="recheck-any-result">Recheck any result</h2>
       <p>Open the <a href="/proof">Proof page</a>, enter a result number and press Recheck. Your browser reads the event from a public Robinhood Chain RPC, downloads the job bits, recomputes the result and, for draws, re-hashes the list. Or do it by hand from <code>/api/job/&lt;jobId&gt;</code> and the explorer.</p>
 
-      <h2>What the operator can and cannot do</h2>
+      <h2 id="what-the-operator-can-and-cannot-do">What the operator can and cannot do</h2>
       <ul>
         <li>The contract holds no funds and has no fee.</li>
         <li>Only the keeper address can fulfill, and each request only once.</li>
@@ -41,8 +42,19 @@ c[0] = measure q[0];</code></pre>
         <li>The IBM job is run from the operator's IBM account, so outsiders see the job ID, backend, timestamps and the full returned bits, not IBM's own dashboard.</li>
       </ul>
 
-      <h2>Use it from a contract</h2>
-      <p>Anyone can call <code>request(bytes32(0), 0)</code> on the ledger for a flip. The keeper fulfills direct requests too. Direct draws are fulfilled once their list is published through the API.</p>
+      <h2 id="use-it-from-a-contract">Use it from a contract</h2>
+      <p>Anyone can call <code>request(bytes32(0), 0)</code> on the ledger for a flip. The keeper fulfills direct flip requests too. Draws need their entry list, so for now they are opened through the Draw page or the API; draws opened straight from another contract are on the roadmap.</p>
     </article>
+    <nav class="toc" aria-label="On this page">
+      <p class="mono-label">On this page</p>
+      <a href="#the-circuit">The circuit</a>
+      <a href="#why-batches">Why batches</a>
+      <a href="#a-flip-step-by-step">A flip, step by step</a>
+      <a href="#a-draw">A draw</a>
+      <a href="#recheck-any-result">Recheck any result</a>
+      <a href="#what-the-operator-can-and-cannot-do">What the operator can and cannot do</a>
+      <a href="#use-it-from-a-contract">Use it from a contract</a>
+    </nav>
+    </div>
   </section>
 </Base>

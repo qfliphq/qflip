@@ -43,7 +43,7 @@ const faq = [
     </div>
     <div class="hero__foot">
       <p class="mono-label">Robinhood Chain · IBM Quantum</p>
-      <p class="mono-label"><span data-count>–</span> results on-chain</p>
+      <p class="mono-label"><span data-count>…</span> <span data-count-noun>results</span> on-chain</p>
     </div>
   </section>
 
@@ -93,7 +93,7 @@ const faq = [
     </div>
     <ul class="uses__list">
       <li data-reveal="up"><h3>Giveaway winners</h3><p>Paste the entries, get one winner, share the link. Everyone can see the list hash and the bits that picked it.</p></li>
-      <li data-reveal="up" data-delay="0.06"><h3>Raffles for a Pons community</h3><p>Pick holders or wallets from a list for a raffle, a whitelist or a prize, with a record on Robinhood Chain.</p></li>
+      <li data-reveal="up" data-delay="0.06"><h3>Raffles for a token community</h3><p>Pick holders or wallets from a list for a raffle, a whitelist or a prize, with a record on Robinhood Chain.</p></li>
       <li data-reveal="up" data-delay="0.12"><h3>Heads or tails</h3><p>Settle a bet, pick who goes first, or just flip for fun. Ten seconds, no wallet.</p></li>
     </ul>
     <a class="btn btn--dark" href="/draw" data-magnetic="0.2"><span>Run a draw</span></a>
@@ -116,10 +116,10 @@ const faq = [
       <h2 id="proof-h" class="h2" data-split="lines">Check it yourself in 30 seconds</h2>
     </div>
     <dl class="kpis" data-kpis>
-      <div><dt>Ledger contract</dt><dd class="mono" data-k-ledger>–</dd></div>
-      <div><dt>Last block read</dt><dd class="mono" data-k-block>–</dd></div>
-      <div><dt>Current IBM job</dt><dd class="mono" data-k-job>–</dd></div>
-      <div><dt>Unused quantum bits</dt><dd class="mono" data-k-bits>–</dd></div>
+      <div><dt>Ledger contract</dt><dd class="mono" data-k-ledger>…</dd></div>
+      <div><dt>Last block read</dt><dd class="mono" data-k-block>…</dd></div>
+      <div><dt>Current IBM job</dt><dd class="mono" data-k-job>…</dd></div>
+      <div><dt>Unused quantum bits</dt><dd class="mono" data-k-bits>…</dd></div>
     </dl>
     <a class="btn btn--dark" href="/proof" data-magnetic="0.2"><span>Open the proof page</span></a>
   </section>
@@ -186,13 +186,15 @@ const faq = [
     const paintTape = () => {
       if (!rows.length) { tape.innerHTML = '<span class="tape__item">No results yet. Be the first to flip.</span>'; return; }
       const items = rows.slice(0, 16).map((r) => `<span class="tape__item"><b class="${r.outcome === 'tails' ? 't' : 'h'}">${r.kind === 'flip' ? (r.outcome === 'heads' ? '|0⟩ HEADS' : '|1⟩ TAILS') : 'DRAW'}</b> #${r.id} · ${shortJob(r.jobId)} · ${r.backend} · blk ${r.block}</span>`).join('');
-      tape.innerHTML = items + `<span aria-hidden="true" class="tape__dup">${items}</span>`;
+      const html = items + `<span aria-hidden="true" class="tape__dup">${items}</span>`;
+      if (tape.dataset.html !== html) { tape.dataset.html = html; tape.innerHTML = html; }
     };
     const refresh = async () => {
       try {
         const f = await getFeed(30);
         rows = f.rows; explorer = f.explorer;
         count.textContent = String(f.total);
+        document.querySelector('[data-count-noun]')!.textContent = f.total === 1 ? 'result' : 'results';
         if (!rows.length) cap.textContent = 'No flips yet. Yours will be the first.';
         paintTape();
       } catch { cap.textContent = 'Live feed is reconnecting'; }
@@ -200,14 +202,14 @@ const faq = [
         const h = await getHealth();
         const set = (k: string, v: string) => { const el = document.querySelector(`[data-k-${k}]`); if (el) el.textContent = v; };
         set('ledger', h.ledger ? shortHash(h.ledger) : 'deploying');
-        set('block', h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '–');
+        set('block', h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '…');
         set('job', h.pool?.jobId ? `${shortJob(h.pool.jobId)} · ${h.pool.backend}` : 'waiting for IBM');
-        set('bits', h.pool ? String(h.pool.remainingBits) : '–');
+        set('bits', h.pool ? String(h.pool.remainingBits) : '…');
       } catch {}
     };
     refresh();
     const poll = setInterval(refresh, 8000);
-    const cycle = setInterval(() => { if (rows.length && !busy) { cap.textContent = label(rows[ci++ % Math.min(rows.length, 8)]); } }, 2400);
+    const cycle = setInterval(() => { if (prefersReducedMotion()) { if (rows.length && !busy && ci === 0) { cap.textContent = label(rows[0]); ci = 1; } return; } if (rows.length && !busy) { cap.textContent = label(rows[ci++ % Math.min(rows.length, 8)]); } }, 2400);
 
     // FLIP
     const btn = document.querySelector<HTMLButtonElement>('[data-flip]')!;

@@ -26,12 +26,20 @@ export function setupMotion() {
     if (!h) return;
     if (Math.abs(y - lastY) < 6) return;
     h.classList.toggle('is-away', y > lastY && y > 120);
+    h.classList.toggle('is-solid', y > 40);
     lastY = y;
   });
 
   onPage(() => {
     let alive = true;
-    document.querySelector('[data-hdr]')?.classList.remove('is-away');
+    document.querySelector('[data-hdr]')?.classList.remove('is-away', 'is-solid');
+    // the header survives page swaps: keep the active pill in step with the URL
+    const here = location.pathname.replace(/\/$/, '') || '/';
+    document.querySelectorAll<HTMLAnchorElement>('.hdr__nav a').forEach((a) => {
+      const on = (a.getAttribute('href') || '').replace(/\/$/, '') === here || (a.getAttribute('href') === '/' && here === '/');
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      a.blur();
+    });
     loadCfg().then((c) => {
       if (!alive || !c) return;
       const ca = c.ca && /^0x[0-9a-fA-F]{40}$/.test(c.ca) ? c.ca : null;

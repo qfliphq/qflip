@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Fair draw" description="Paste a list of wallets or names and pick a winner with bits measured on an IBM quantum computer. The list hash and the result are recorded on Robinhood Chain.">
   <section class="page">
-    <div class="page__head">
+    <div class="page__head" data-ket="|ψ⟩">
       <p class="mono-label">Draw · free · no wallet</p>
       <h1 class="page__h1" data-split="lines" data-intro>Pick a winner nobody can rig</h1>
       <p class="page__lead">One entry per line: wallets, X handles, names. The list hash goes on-chain first, then quantum bits pick the index. Up to 2,000 entries.</p>
@@ -24,7 +24,7 @@ import Base from '../layouts/Base.astro';
         </div>
       </form>
       <div class="panel draw__out" data-dout aria-live="polite">
-        <p class="mono-label">Winner</p>
+        <p class="mono-label" data-dlabel>Winner</p>
         <p class="draw__win" data-dwin>Waiting for a list</p>
         <dl class="result__meta" data-dmeta hidden>
           <div><dt>Index</dt><dd class="mono" data-d-idx></dd></div>
@@ -53,7 +53,7 @@ import Base from '../layouts/Base.astro';
 <script>
   import { gsap } from 'gsap';
   import { onPage, prefersReducedMotion, ease } from '../engine';
-  import { postDraw, postHolderDraw, getConfig, getHolders, shortHash, type Row, type Snapshot } from '../lib/api';
+  import { postDraw, postHolderDraw, getConfig, getHolders, getFeed, shortHash, ago, type Row, type Snapshot } from '../lib/api';
 
   onPage(() => {
     const form = document.querySelector<HTMLFormElement>('[data-dform]');
@@ -86,6 +86,16 @@ import Base from '../layouts/Base.astro';
       (document.querySelector('[data-dlinks]') as HTMLElement).hidden = false;
       if (!prefersReducedMotion()) gsap.fromTo(win, { scale: 0.85, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.8, ease: 'back.out(1.6)' });
     };
+    // until the visitor runs one, the card shows the latest real draw from the ledger
+    const dlabel = document.querySelector<HTMLElement>('[data-dlabel]')!;
+    let touched = false;
+    getFeed(30).then(async (f) => {
+      const last = f.rows.find((r) => r.kind === 'draw');
+      if (!last || touched) return;
+      const r = await fetch(`/api/result/${last.id}`).then((x) => x.json());
+      if (touched || !r.winner) return;
+      show(r); dlabel.textContent = `Latest draw on-chain · #${r.id} · ${ago(r.at)}`;
+    }).catch(() => {});
     // holder draw: shown only once the token CA is configured on the server
     const hold = document.querySelector<HTMLElement>('[data-hold]')!;
     const hbtn = document.querySelector<HTMLButtonElement>('[data-hbtn]')!;
@@ -93,6 +103,7 @@ import Base from '../layouts/Base.astro';
       getHolders().then((h) => { document.querySelector('[data-hcount]')!.textContent = h.wallets ? `${h.wallets} wallets right now.` : ''; }).catch(() => {});
     }).catch(() => {});
     const onHold = async () => {
+      touched = true; dlabel.textContent = 'Winner';
       err.hidden = true; hbtn.disabled = true; hbtn.querySelector('span')!.textContent = 'Measuring';
       if (!prefersReducedMotion()) { const o = { i: 0 }; shuffle = gsap.to(o, { i: 1000, duration: 60, ease: 'none', onUpdate: () => { win.textContent = '0x' + Math.floor(o.i * 7919 % 0xffffff).toString(16).padStart(6, '0') + '…'; } }); }
       else win.textContent = 'Measuring…';
@@ -105,6 +116,7 @@ import Base from '../layouts/Base.astro';
       e.preventDefault();
       const entries = parse();
       err.hidden = true;
+      touched = true; dlabel.textContent = 'Winner';
       if (entries.length < 2) { err.textContent = 'Add at least 2 entries.'; err.hidden = false; return; }
       btn.disabled = true; btn.querySelector('span')!.textContent = 'Measuring';
       if (!prefersReducedMotion()) {
