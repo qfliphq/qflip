@@ -1,0 +1,9 @@
+{
+  "updated": "2026-12-06",
+  "items": [
+    { "name": "Contract source", "result": "Sourcify exact match", "detail": "QflipLedger creation and runtime bytecode match the published source.", "date": "2026-12-06", "href": "https://repo.sourcify.dev/4663/0xd3ef3d7c5ca20bb8817fc659fe83eb9afec76f6a" },
+    { "name": "Lighthouse mobile", "result": "Performance 96–99", "detail": "Accessibility 97–100, best practices 100, SEO 100 on all five pages. Run by us.", "date": "2026-12-06", "href": "https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fqflip.xyz%2F" },
+    { "name": "Mozilla Observatory", "result": "A+ · 110", "detail": "12 of 12 header tests passed, including CSP and HSTS.", "date": "2026-12-06", "href": "https://developer.mozilla.org/en-US/observatory/analyze?host=qflip.xyz" },
+    { "name": "SSL Labs", "result": "A", "detail": "TLS configuration of qflip.xyz.", "date": "2026-12-06", "href": "https://www.ssllabs.com/ssltest/analyze.html?d=qflip.xyz" }
+  ]
+}

@@ -1,18 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
+import checks from '../data/checks.json';
 ---
 <Base title="Proof" description="Live proof for Qflip: the ledger contract, every on-chain result, the raw IBM Quantum job data and the keeper status. Recheck any result in your browser.">
   <section class="page">
-    <div class="page__head" data-ket="⟨ψ|ψ⟩">
+    <div class="page__head">
       <p class="mono-label">Proof · live</p>
       <h1 class="page__h1" data-split="lines" data-intro>Everything, checkable</h1>
       <p class="page__lead">Every number on this page comes from Robinhood Chain or from the published job data. Pick any result and recheck it here: your browser reads the chain directly, downloads the job bits and recomputes the outcome.</p>
+      <p class="proof__block" aria-live="off"><span class="proof__num" data-h-big>#…</span><span class="mono-label">Last Robinhood Chain block read by the keeper · live</span></p>
     </div>
 
     <div class="proof-grid">
       <div class="panel">
         <p class="mono-label">Ledger contract</p>
-        <p class="mono big-addr" data-ledger>Not deployed yet</p>
+        <p class="mono big-addr" data-ledger>…</p>
         <p class="links" data-ledger-links hidden><a class="ulink" data-l-exp target="_blank" rel="noopener" href="#">Explorer</a><a class="ulink" data-l-src target="_blank" rel="noopener" href="#">Sourcify source</a></p>
       </div>
       <div class="panel">
@@ -53,13 +55,26 @@ import Base from '../layouts/Base.astro';
     </div>
 
     <h2 class="h2 proof-h">Quantum jobs</h2>
-    <p class="page__lead">Each job is one IBM Quantum run of a one-qubit circuit (Hadamard, then measure). The full bitstream is published as returned, in shot order. "Used" is how many bits results have taken so far, always from the start, never twice.</p>
+    <p class="page__lead">Each job is one IBM Quantum run of a one-qubit circuit (Hadamard, then measure). Bits are published in shot order as results use them, always from the start, never twice. Unused bits stay private so no one can read a future result; the SHA-256 of the full bitstream is shown from the start, and once a job is retired its full bitstream is published and must match that hash.</p>
     <div class="table-wrap">
       <table class="table">
         <thead><tr><th>Job ID</th><th>Source</th><th>Backend</th><th>Shots</th><th>Used</th><th>Finished (UTC)</th><th>Data</th></tr></thead>
         <tbody data-jobs><tr><td colspan="7">Loading</td></tr></tbody>
       </table>
     </div>
+
+    <h2 class="h2 proof-h" id="checked">Checked</h2>
+    <p class="page__lead">Outside checks of the contract and this site, each with its date and a link to run it again yourself.</p>
+    <ul class="checked">
+      {checks.items.map((c) => (
+        <li class="checked__item">
+          <p class="mono-label">{c.name} · {c.date}</p>
+          <p class="checked__res">{c.result}</p>
+          <p class="checked__det">{c.detail}</p>
+          <a class="ulink" href={c.href} target="_blank" rel="noopener">Open the check</a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Base>
 
@@ -110,6 +125,7 @@ import Base from '../layouts/Base.astro';
         }
         document.querySelector('[data-h-ok]')!.textContent = h.ok ? 'Running' : 'Degraded';
         document.querySelector('[data-h-block]')!.textContent = h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '…';
+        document.querySelector('[data-h-big]')!.textContent = h.indexer?.lastBlock ? `#${Number(h.indexer.lastBlock).toLocaleString('en-US')}` : '#…';
         document.querySelector('[data-h-at]')!.textContent = h.indexer?.lastIndexedAt ? ago(h.indexer.lastIndexedAt) : '…';
         document.querySelector('[data-h-tx]')!.textContent = h.keeper?.lastTxAt ? ago(h.keeper.lastTxAt) : '…';
         put(tbody, f.rows.length ? f.rows.map((r) => `<tr><td>${r.id}</td><td>${r.kind}${r.external ? ' (direct)' : ''}</td><td>${r.kind === 'flip' ? r.outcome : `#${(r.result ?? 0) + 1} of ${r.entries ?? '?'}`}</td><td class="mono">${esc(shortJob(r.jobId))}</td><td class="mono">${esc(r.backend ?? '')}</td><td class="mono">${r.bitOffset}</td><td class="mono">${r.block ?? ''}</td><td><a href="${explorer}/tx/${r.fulfillTx}" target="_blank" rel="noopener">${shortHash(r.fulfillTx)}</a></td><td><a href="/proof?id=${r.id}#verify" data-recheck="${r.id}">Recheck</a></td></tr>`).join('') : '<tr><td colspan="9">No results yet.</td></tr>');

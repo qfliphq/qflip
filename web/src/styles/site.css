@@ -291,3 +291,38 @@ textarea.input:focus-visible { outline: 2px solid var(--c-accent); }
 /* phones: nothing may widen the layout viewport (circuit gate, marquee) */
 html, body { overflow-x: clip; }
 .circuit { max-width: 100%; height: auto; }
+
+/* jury pass 5: proof strip, live block counter, roadmap rows */
+.proof__block { display: grid; gap: 0.3rem; margin-top: calc(var(--u) * 2); }
+.proof__num { font-family: var(--f-display); font-weight: 900; font-size: clamp(3rem, 2rem + 6vw, 8.5rem); line-height: 0.85; letter-spacing: -0.01em; color: var(--c-accent); font-variant-numeric: tabular-nums; }
+.proof-grid { gap: 0 !important; border-block: 1px solid var(--c-fg); }
+.proof-grid > .panel { background: none; border: 0; border-radius: 0; box-shadow: none; padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 2) 0; }
+@media (min-width: 900px) { .proof-grid > .panel + .panel { border-left: 1px solid var(--c-line); padding-left: calc(var(--u) * 2); } }
+@media (max-width: 899px) { .proof-grid > .panel + .panel { border-top: 1px solid var(--c-line); } }
+.table { font-size: 0.95rem; }
+.road__cols { grid-template-columns: 1fr !important; gap: 0 !important; border-top: 1px solid var(--c-fg); }
+.road__cols > div { display: grid; gap: 0.6rem 2rem; padding: calc(var(--u) * 2.5) 0; border-bottom: 1px solid var(--c-line); }
+@media (min-width: 900px) { .road__cols > div { grid-template-columns: 220px 1fr; align-items: start; } }
+.road__cols ul { list-style: none; padding: 0 !important; margin: 0 !important; display: flex !important; flex-wrap: wrap; gap: 0.5rem 1.6rem !important; color: var(--c-fg) !important; }
+.road__cols li { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; font-size: clamp(1.25rem, 0.9rem + 1.2vw, 2rem); line-height: 1.05; }
+.road__cols li::before { content: '→ '; color: var(--c-accent); }
+.road__cols > div:not(:first-child) li { color: var(--c-muted); }
+
+/* draw: winner pill + measured bits (built in JS, so global) */
+.bits { display: grid; gap: 0.45rem; margin: 0 0 1rem; }
+.bits__row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-family: var(--f-mono); font-size: var(--t-xs); }
+.bits__grp { display: inline-flex; gap: 3px; padding: 4px; border-radius: 10px; background: rgb(10 15 28 / 0.05); }
+.bits__b { width: 1.6em; height: 1.9em; display: grid; place-items: center; border-radius: 6px; background: #fff; border: 1px solid var(--c-line); font-weight: 600; }
+.bits__b.is-1 { background: var(--c-accent); color: #fff; border-color: transparent; }
+.bits__row.is-rej .bits__grp { opacity: 0.45; }
+.bits__row.is-rej .bits__v { text-decoration: line-through; color: var(--c-muted); }
+.bits__row.is-hit .bits__grp { background: rgb(47 91 255 / 0.14); outline: 2px solid var(--c-accent); }
+.bits__v { text-transform: uppercase; letter-spacing: 0.04em; }
+.bits__row.is-hit .bits__v { color: var(--c-accent); font-weight: 700; }
+.draw__win .cap { display: inline-block; padding: 0.06em 0.32em 0.02em; border-radius: 999px; background: var(--c-accent); color: #fff; }
+
+/* Checked block on /proof */
+.checked { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 6); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: calc(var(--u) * 2); }
+.checked__item { border-top: 2px solid var(--c-fg); padding-top: calc(var(--u) * 1.5); display: grid; gap: 0.5rem; align-content: start; justify-items: start; }
+.checked__res { font-family: var(--f-display); font-weight: 900; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1; text-transform: uppercase; }
+.checked__det { color: var(--c-muted); max-width: 34ch; }

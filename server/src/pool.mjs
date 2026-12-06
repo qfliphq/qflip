@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Quantum bit pool. Job files (from quantum/fetch_bits.py) are consumed strictly in order, bit by bit,
 // and every bit is used at most once. The cursor is persisted after every draw, so offsets never repeat
 // and anyone can check that consecutive results use contiguous offsets of the same public job.
@@ -131,8 +132,19 @@ export function createPool({ dataDir, minBits = 512, refillCmd, log = console.lo
     };
   }
 
-  const job = (id) => { try { return /^[\w-]{4,64}$/.test(id) ? loadJob(id) : null; } catch { return null; } };
-  const jobs = () => state.order.map((id) => { const j = loadJob(id); return { jobId: id, backend: j.backend, source: j.source, shots: j.bits.length, finished: j.finished, used: state.cursor[id] }; });
+  // Public view of a job: only bits that results have already taken. Unused bits stay private until the job is
+  // retired (fully used or skipped), so nobody can read a future result. SHA-256 of the full bitstream is published
+  // from the start, so the withheld part can be checked against it once it is revealed.
+  const commitOf = (j) => (j._commit ??= createHash("sha256").update(j.bits).digest("hex"));
+  const job = (id) => {
+    let j; try { j = /^[\w-]{4,64}$/.test(id) && state.order.includes(id) ? loadJob(id) : null; } catch { j = null; }
+    if (!j) return null;
+    const done = state.exhausted.includes(id);
+    const used = state.cursor[id] ?? 0;
+    const { _commit, ...pub } = j;
+    return { ...pub, bits: done ? j.bits : j.bits.slice(0, used), shots: j.bits.length, used, revealed: done ? j.bits.length : used, withheld: done ? 0 : j.bits.length - used, sha256: commitOf(j) };
+  };
+  const jobs = () => state.order.map((id) => { const j = loadJob(id); return { jobId: id, backend: j.backend, source: j.source, shots: j.bits.length, finished: j.finished, used: state.cursor[id], retired: state.exhausted.includes(id), sha256: commitOf(j) }; });
 
   scan();
   return { flip, draw, status, maybeRefill, job, jobs };

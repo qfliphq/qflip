@@ -1,4 +1,5 @@
 ---
+import checks from '../data/checks.json';
 import { ClientRouter } from 'astro:transitions';
 import { site, nav } from '../data/site';
 import '../styles/fonts.css';
@@ -57,7 +58,7 @@ const jsonLd = {
     <div id="curtain" transition:persist="curtain" aria-hidden="true"><div class="curtain__panel"><span class="curtain__mark">|ψ⟩</span></div></div>
 
     <header class="hdr" data-hdr>
-      <a href="/" class="hdr__logo">
+      <a href="/" class="hdr__logo" aria-label="Qflip home">
         <img src="/logo-coin-96.png" width="36" height="36" alt="" />
         <span>Qflip</span>
       </a>
@@ -104,6 +105,7 @@ const jsonLd = {
         </div>
       </div>
       <p class="ftr__mega" aria-hidden="true"><span data-split="chars">QFLIP</span></p>
+      <p class="ftr__fine"><a class="ulink" href="/proof#checked">Checked: Sourcify, Lighthouse, Observatory, SSL Labs · {checks.updated}</a></p>
       <p class="ftr__fine">Not financial advice. No funds are held by the Qflip contract. Times in UTC.</p>
     </footer>
 

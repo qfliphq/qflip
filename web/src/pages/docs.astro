@@ -43,7 +43,7 @@ c[0] = measure q[0];</code></pre>
       </ul>
 
       <h2 id="use-it-from-a-contract">Use it from a contract</h2>
-      <p>Anyone can call <code>request(bytes32(0), 0)</code> on the ledger for a flip. The keeper fulfills direct flip requests too. Draws need their entry list, so for now they are opened through the Draw page or the API; draws opened straight from another contract are on the roadmap.</p>
+      <p>The ledger's <code>request(bytes32(0), 0)</code> is open to any address, but so far every request on-chain was opened by the keeper for the web, the API and the Telegram agent; fulfilling requests sent straight to the contract is on the roadmap. Draws need their entry list, so for now they are opened through the Draw page or the API; draws opened straight from another contract are on the roadmap.</p>
     </article>
     <nav class="toc" aria-label="On this page">
       <p class="mono-label">On this page</p>

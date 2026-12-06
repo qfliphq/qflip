@@ -3,7 +3,7 @@
 //   POST /api/draw {entries}    -> on-chain request(listHash) + fulfill with a quantum-uniform index
 //   GET  /api/feed              -> latest results, read from Fulfilled/Requested events
 //   GET  /api/result/:id        -> one result with its proof
-//   GET  /api/job/:jobId        -> the full public bitstream of a quantum job
+//   GET  /api/job/:jobId        -> a quantum job: bits already used (all bits once retired) + SHA-256 of the full bitstream
 //   GET  /api/jobs              -> all jobs and how many bits of each were used
 //   GET  /api/list/:hash        -> the entry list behind a draw
 //   GET  /api/health            -> chain, indexer, keeper and pool status
@@ -251,7 +251,7 @@ http.createServer(async (req, res) => {
     }
     if ((m = p.match(/^\/api\/job\/([\w-]{4,64})$/))) {
       const j = pool.job(m[1]);
-      return j ? send(res, 200, j, { "cache-control": "public, max-age=300" }) : send(res, 404, { error: "not found" });
+      return j ? send(res, 200, j, { "cache-control": "no-store" }) : send(res, 404, { error: "not found" });
     }
     if (p === "/api/jobs") return send(res, 200, { jobs: pool.jobs() });
     if ((m = p.match(/^\/api\/list\/(0x[0-9a-f]{64})$/))) {

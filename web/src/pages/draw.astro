@@ -26,6 +26,7 @@ import Base from '../layouts/Base.astro';
       <div class="panel draw__out" data-dout aria-live="polite">
         <p class="mono-label" data-dlabel>Winner</p>
         <p class="draw__win" data-dwin>Waiting for a list</p>
+        <div class="bits" data-dbits hidden aria-label="Quantum bits used for this draw"></div>
         <dl class="result__meta" data-dmeta hidden>
           <div><dt>Index</dt><dd class="mono" data-d-idx></dd></div>
           <div><dt>IBM job</dt><dd class="mono" data-d-job></dd></div>
@@ -67,9 +68,29 @@ import Base from '../layouts/Base.astro';
     const onInput = () => { const n = parse().length; cnt.textContent = `${n} ${n === 1 ? 'entry' : 'entries'}`; };
     ta.addEventListener('input', onInput);
     let shuffle: gsap.core.Tween | null = null;
+    // the measured bits behind the pick: k bits per try (big-endian), tries >= n are rejected, the first value < n wins
+    const bitsBox = document.querySelector<HTMLElement>('[data-dbits]')!;
+    const paintBits = async (r: Row) => {
+      bitsBox.hidden = true;
+      if (r.jobId == null || r.bitOffset == null || !r.entries || !r.bitsUsed) return;
+      try {
+        const job = await fetch(`/api/job/${encodeURIComponent(r.jobId)}`).then((x) => x.json());
+        const k = Math.max(1, Math.ceil(Math.log2(r.entries)));
+        const seg: string = String(job.bits).slice(r.bitOffset, r.bitOffset + r.bitsUsed);
+        const rows: string[] = [];
+        for (let i = 0; i + k <= seg.length; i += k) {
+          const g = seg.slice(i, i + k), v = parseInt(g, 2), hit = v < r.entries && i + k === seg.length;
+          rows.push(`<div class="bits__row ${hit ? 'is-hit' : 'is-rej'}"><span class="bits__grp">${[...g].map((b) => `<span class="bits__b is-${b}">${b}</span>`).join('')}</span><span class="bits__v">= ${v}${hit ? ` → entry #${v + 1}` : ` ≥ ${r.entries}, measured again`}</span></div>`);
+        }
+        bitsBox.innerHTML = `<p class="mono-label">Bits #${r.bitOffset}..#${r.bitOffset + r.bitsUsed - 1} of ${job.job_id ?? r.jobId}</p>` + rows.join('');
+        bitsBox.hidden = false;
+        if (!prefersReducedMotion()) gsap.from(bitsBox.querySelectorAll('.bits__b'), { y: 8, autoAlpha: 0, duration: 0.4, stagger: 0.04, ease: 'power3.out' });
+      } catch {}
+    };
     const show = (r: Row & { winner: string; snapshot?: Snapshot }) => {
       shuffle?.kill();
-      win.textContent = r.winner;
+      win.innerHTML = '';
+      const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = r.winner; win.appendChild(cap);
       const set = (k: string, v: string) => { document.querySelector(`[data-d-${k}]`)!.textContent = v; };
       set('idx', `#${(r.result ?? 0) + 1} of ${r.entries}`);
       set('job', r.jobId ?? ''); set('backend', r.backend ?? '');
@@ -84,6 +105,7 @@ import Base from '../layouts/Base.astro';
       (document.querySelector('[data-d-share]') as HTMLElement).dataset.copy = link;
       (document.querySelector('[data-dmeta]') as HTMLElement).hidden = false;
       (document.querySelector('[data-dlinks]') as HTMLElement).hidden = false;
+      paintBits(r);
       if (!prefersReducedMotion()) gsap.fromTo(win, { scale: 0.85, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.8, ease: 'back.out(1.6)' });
     };
     // until the visitor runs one, the card shows the latest real draw from the ledger

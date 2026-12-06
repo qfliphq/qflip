@@ -46,7 +46,8 @@ export function setupMotion() {
       document.querySelectorAll<HTMLAnchorElement>('[data-buy]').forEach((a) => {
         if (ca && c.pons) { a.href = c.pons; a.hidden = false; }
       });
-      document.querySelectorAll<HTMLElement>('[data-ca-wrap]').forEach((w) => { w.hidden = !ca; });
+      document.querySelectorAll<HTMLElement>('[data-ca-wrap], [data-post-ca]').forEach((w) => { w.hidden = !ca; });
+      document.querySelectorAll<HTMLElement>('[data-pre-ca]').forEach((w) => { w.hidden = !!ca; });
       document.querySelectorAll<HTMLElement>('[data-ca-text]').forEach((t) => { if (ca) t.textContent = ca.slice(0, 6) + '…' + ca.slice(-4); });
       document.querySelectorAll<HTMLElement>('[data-ca]').forEach((b) => { if (ca) b.dataset.copy = ca; });
       document.querySelectorAll<HTMLAnchorElement>('[data-repo]').forEach((a) => { if (c.repo) { a.href = c.repo; a.hidden = false; } });
