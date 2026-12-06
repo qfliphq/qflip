@@ -282,3 +282,12 @@ textarea.input:focus-visible { outline: 2px solid var(--c-accent); }
   .toc a:hover, .toc a:focus-visible { background: var(--c-fg); color: var(--c-bg); translate: 4px 0; }
   .toc a.is-on { color: var(--c-accent); }
 }
+
+/* jury pass 4: the hero title keeps its final height while the display font loads (no reflow on slow phones) */
+@media (min-width: 360px) and (max-width: 760px) { .hero__title { height: 3.6em; } }
+.hdr::before { background: rgb(237 241 246 / 0.985); }
+.mono-label { color: #5a6475; }
+
+/* phones: nothing may widen the layout viewport (circuit gate, marquee) */
+html, body { overflow-x: clip; }
+.circuit { max-width: 100%; height: auto; }
