@@ -326,3 +326,6 @@ html, body { overflow-x: clip; }
 .checked__item { border-top: 2px solid var(--c-fg); padding-top: calc(var(--u) * 1.5); display: grid; gap: 0.5rem; align-content: start; justify-items: start; }
 .checked__res { font-family: var(--f-display); font-weight: 900; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1; text-transform: uppercase; }
 .checked__det { color: var(--c-muted); max-width: 34ch; }
+.ftr__fine .ulink { display: inline-block; min-height: 24px; line-height: 24px; }
+.table td.mono { white-space: nowrap; }
+@media (max-width: 640px) { .table td.mono { font-size: 0.8rem; } }

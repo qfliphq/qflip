@@ -22,8 +22,8 @@ export const cfg = {
   explorer: (env.QFLIP_EXPLORER || 'https://explorer.mainnet.chain.robinhood.com').replace(/\/+$/, ''),
   /** QflipLedger address, read from /api/health at run time (null until deployed) */
   ledger: '' as string,
-  llmModel: env.QFLIP_LLM_MODEL || 'anthropic/claude-haiku-5.5',
-  llmModelStrong: env.QFLIP_LLM_MODEL_STRONG || 'anthropic/claude-sonnet-5.5',
+  llmModel: env.QFLIP_LLM_MODEL || '',
+  llmModelStrong: env.QFLIP_LLM_MODEL_STRONG || '',
   llmTimeoutMs: Number(env.QFLIP_LLM_TIMEOUT_MS) || 30_000,
   /** daily cost brake: max LLM calls per UTC day (PANDUAN §0b B11) */
   llmMaxCallsDay: Number(env.QFLIP_LLM_MAX_CALLS_DAY) || 600,
