@@ -1,0 +1,35 @@
+:root {
+  --c-bg: #edf1f6;
+  --c-fg: #0a0f1c;
+  --c-muted: #556074;
+  --c-line: rgb(10 15 28 / 0.14);
+  --c-accent: #2f5bff;
+  --c-glint: #bfe9ff;
+  --c-curtain: #0a0f1c;
+  --c-ink2: #121a2e;
+
+  --f-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --f-body: 'Manrope', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --t-mega: clamp(5rem, 1rem + 19vw, 21rem);
+  --t-xl: clamp(3rem, 1.2rem + 6.6vw, 8rem);
+  --t-l: clamp(2rem, 1.3rem + 2.8vw, 4rem);
+  --t-m: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  --t-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --t-s: 0.875rem;
+  --t-xs: 0.75rem;
+
+  --u: clamp(0.5rem, 0.35rem + 0.6vw, 1rem);
+  --gutter: clamp(1rem, 0.6rem + 1.6vw, 2.5rem);
+  --cols: 12;
+  --radius: 0px;
+  --pill: 999px;
+
+  --z-gl: 0;
+  --z-content: 1;
+  --z-header: 50;
+  --z-cursor: 80;
+  --z-curtain: 90;
+  --z-loader: 100;
+}

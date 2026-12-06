@@ -1,0 +1,24 @@
+[Unit]
+Description=Qflip API + keeper + indexer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=qflip
+WorkingDirectory=/opt/qflip/app
+EnvironmentFile=/opt/qflip/.env
+EnvironmentFile=-/opt/qflip/keeper.env
+EnvironmentFile=-/etc/qflip/ibm.env
+Environment=NODE_ENV=production DATA_DIR=/opt/qflip/data
+ExecStart=/usr/bin/node src/api.mjs
+Restart=always
+RestartSec=3
+MemoryMax=600M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/qflip/data
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://qflip.xyz/sitemap-index.xml

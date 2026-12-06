@@ -1,0 +1,124 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Fair draw" description="Paste a list of wallets or names and pick a winner with bits measured on an IBM quantum computer. The list hash and the result are recorded on Robinhood Chain.">
+  <section class="page">
+    <div class="page__head">
+      <p class="mono-label">Draw · free · no wallet</p>
+      <h1 class="page__h1" data-split="lines" data-intro>Pick a winner nobody can rig</h1>
+      <p class="page__lead">One entry per line: wallets, X handles, names. The list hash goes on-chain first, then quantum bits pick the index. Up to 2,000 entries.</p>
+    </div>
+    <div class="draw">
+      <form class="draw__form" data-dform>
+        <label for="entries" class="mono-label">Entries</label>
+        <textarea id="entries" name="entries" class="input" spellcheck="false" placeholder={"0x1234…abcd\n@someone\nPlayer three"} required></textarea>
+        <div class="draw__row">
+          <span class="mono-label" data-dcount>0 entries</span>
+          <button class="btn btn--dark" type="submit" data-dbtn><span>Draw a winner</span></button>
+        </div>
+        <p class="hero__err" data-derr role="alert" hidden></p>
+        <div class="hold" data-hold hidden>
+          <p class="mono-label">Holder draw</p>
+          <p class="hold__p">No list needed: every wallet holding $QFLIP at the latest indexed block is one entry. Contracts and pools are left out. <span class="mono" data-hcount></span></p>
+          <button class="btn" type="button" data-hbtn><span>Draw a $QFLIP holder</span></button>
+        </div>
+      </form>
+      <div class="panel draw__out" data-dout aria-live="polite">
+        <p class="mono-label">Winner</p>
+        <p class="draw__win" data-dwin>Waiting for a list</p>
+        <dl class="result__meta" data-dmeta hidden>
+          <div><dt>Index</dt><dd class="mono" data-d-idx></dd></div>
+          <div><dt>IBM job</dt><dd class="mono" data-d-job></dd></div>
+          <div><dt>Backend</dt><dd class="mono" data-d-backend></dd></div>
+          <div><dt>Bits used</dt><dd class="mono" data-d-bits></dd></div>
+          <div><dt>List hash</dt><dd class="mono" data-d-hash></dd></div>
+          <div data-d-snaprow hidden><dt>Holder snapshot</dt><dd class="mono" data-d-snap></dd></div>
+        </dl>
+        <p class="result__links" data-dlinks hidden><a class="ulink" data-d-tx target="_blank" rel="noopener" href="#">On-chain result</a><a class="ulink" data-d-proof href="/proof">Recheck this draw</a><button type="button" class="ulink" data-copy data-d-share><span data-copy-tag>Copy proof link</span></button></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .draw { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .draw { grid-template-columns: 1.1fr 0.9fr; align-items: start; } }
+  .draw__form { display: grid; gap: 0.6rem; }
+  .draw__row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .hold { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line, rgba(127,140,170,.3)); display: grid; gap: 0.6rem; justify-items: start; }
+  .hold__p { margin: 0; max-width: 46ch; }
+  .draw__win { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: var(--t-l); line-height: 1; overflow-wrap: anywhere; margin: 0.4rem 0 0.8rem; }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { onPage, prefersReducedMotion, ease } from '../engine';
+  import { postDraw, postHolderDraw, getConfig, getHolders, shortHash, type Row, type Snapshot } from '../lib/api';
+
+  onPage(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-dform]');
+    if (!form) return;
+    const ta = form.querySelector('textarea')!;
+    const cnt = document.querySelector<HTMLElement>('[data-dcount]')!;
+    const btn = document.querySelector<HTMLButtonElement>('[data-dbtn]')!;
+    const err = document.querySelector<HTMLElement>('[data-derr]')!;
+    const win = document.querySelector<HTMLElement>('[data-dwin]')!;
+    const parse = () => ta.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const onInput = () => { const n = parse().length; cnt.textContent = `${n} ${n === 1 ? 'entry' : 'entries'}`; };
+    ta.addEventListener('input', onInput);
+    let shuffle: gsap.core.Tween | null = null;
+    const show = (r: Row & { winner: string; snapshot?: Snapshot }) => {
+      shuffle?.kill();
+      win.textContent = r.winner;
+      const set = (k: string, v: string) => { document.querySelector(`[data-d-${k}]`)!.textContent = v; };
+      set('idx', `#${(r.result ?? 0) + 1} of ${r.entries}`);
+      set('job', r.jobId ?? ''); set('backend', r.backend ?? '');
+      set('bits', `#${r.bitOffset}..#${(r.bitOffset ?? 0) + (r.bitsUsed ?? 1) - 1}`);
+      set('hash', shortHash(r.listHash));
+      const snapRow = document.querySelector<HTMLElement>('[data-d-snaprow]')!;
+      snapRow.hidden = !r.snapshot;
+      if (r.snapshot) set('snap', `$QFLIP wallets at block ${r.snapshot.snapshotBlock}`);
+      (document.querySelector('[data-d-tx]') as HTMLAnchorElement).href = `https://explorer.mainnet.chain.robinhood.com/tx/${r.fulfillTx}`;
+      const link = `${location.origin}/proof?id=${r.id}#verify`;
+      (document.querySelector('[data-d-proof]') as HTMLAnchorElement).href = `/proof?id=${r.id}#verify`;
+      (document.querySelector('[data-d-share]') as HTMLElement).dataset.copy = link;
+      (document.querySelector('[data-dmeta]') as HTMLElement).hidden = false;
+      (document.querySelector('[data-dlinks]') as HTMLElement).hidden = false;
+      if (!prefersReducedMotion()) gsap.fromTo(win, { scale: 0.85, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.8, ease: 'back.out(1.6)' });
+    };
+    // holder draw: shown only once the token CA is configured on the server
+    const hold = document.querySelector<HTMLElement>('[data-hold]')!;
+    const hbtn = document.querySelector<HTMLButtonElement>('[data-hbtn]')!;
+    getConfig().then((c) => { if (!c.ca) return; hold.hidden = false;
+      getHolders().then((h) => { document.querySelector('[data-hcount]')!.textContent = h.wallets ? `${h.wallets} wallets right now.` : ''; }).catch(() => {});
+    }).catch(() => {});
+    const onHold = async () => {
+      err.hidden = true; hbtn.disabled = true; hbtn.querySelector('span')!.textContent = 'Measuring';
+      if (!prefersReducedMotion()) { const o = { i: 0 }; shuffle = gsap.to(o, { i: 1000, duration: 60, ease: 'none', onUpdate: () => { win.textContent = '0x' + Math.floor(o.i * 7919 % 0xffffff).toString(16).padStart(6, '0') + '…'; } }); }
+      else win.textContent = 'Measuring…';
+      try { show(await postHolderDraw()); }
+      catch (e2) { shuffle?.kill(); win.textContent = 'Waiting for a list'; err.textContent = (e2 as Error).message; err.hidden = false; }
+      finally { hbtn.disabled = false; hbtn.querySelector('span')!.textContent = 'Draw another holder'; }
+    };
+    hbtn.addEventListener('click', onHold);
+    const onSubmit = async (e: Event) => {
+      e.preventDefault();
+      const entries = parse();
+      err.hidden = true;
+      if (entries.length < 2) { err.textContent = 'Add at least 2 entries.'; err.hidden = false; return; }
+      btn.disabled = true; btn.querySelector('span')!.textContent = 'Measuring';
+      if (!prefersReducedMotion()) {
+        const o = { i: 0 };
+        shuffle = gsap.to(o, { i: 1000, duration: 60, ease: 'none', onUpdate: () => { win.textContent = entries[Math.floor(o.i * 7) % entries.length]; } });
+      } else win.textContent = 'Measuring…';
+      try {
+        show(await postDraw(entries));
+      } catch (e2) {
+        shuffle?.kill(); win.textContent = 'Waiting for a list';
+        err.textContent = (e2 as Error).message; err.hidden = false;
+      } finally { btn.disabled = false; btn.querySelector('span')!.textContent = 'Draw again'; }
+    };
+    form.addEventListener('submit', onSubmit);
+    return () => { shuffle?.kill(); ta.removeEventListener('input', onInput); form.removeEventListener('submit', onSubmit); hbtn.removeEventListener('click', onHold); };
+  });
+</script>

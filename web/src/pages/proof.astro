@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Proof" description="Live proof for Qflip: the ledger contract, every on-chain result, the raw IBM Quantum job data and the keeper status. Recheck any result in your browser.">
+  <section class="page">
+    <div class="page__head">
+      <p class="mono-label">Proof · live</p>
+      <h1 class="page__h1" data-split="lines" data-intro>Everything, checkable</h1>
+      <p class="page__lead">Every number on this page comes from Robinhood Chain or from the published job data. Pick any result and recheck it here: your browser reads the chain directly, downloads the job bits and recomputes the outcome.</p>
+    </div>
+
+    <div class="proof-grid">
+      <div class="panel">
+        <p class="mono-label">Ledger contract</p>
+        <p class="mono big-addr" data-ledger>Not deployed yet</p>
+        <p class="links" data-ledger-links hidden><a class="ulink" data-l-exp target="_blank" rel="noopener" href="#">Explorer</a><a class="ulink" data-l-src target="_blank" rel="noopener" href="#">Sourcify source</a></p>
+      </div>
+      <div class="panel">
+        <p class="mono-label">Keeper status</p>
+        <dl class="mini">
+          <div><dt>Status</dt><dd data-h-ok>–</dd></div>
+          <div><dt>Last block read</dt><dd class="mono" data-h-block>–</dd></div>
+          <div><dt>Last update</dt><dd class="mono" data-h-at>–</dd></div>
+          <div><dt>Last keeper tx</dt><dd class="mono" data-h-tx>–</dd></div>
+        </dl>
+        <p class="links"><a class="ulink" href="/api/health" target="_blank" rel="noopener">/api/health</a></p>
+      </div>
+      <div class="panel">
+        <p class="mono-label">Code</p>
+        <dl class="mini">
+          <div><dt>Repository</dt><dd data-c-repo>Publishing soon</dd></div>
+          <div><dt>Deployed commit</dt><dd class="mono" data-c-commit>–</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="panel verify" id="verify">
+      <p class="mono-label">Recheck a result</p>
+      <form class="verify__form" data-vform>
+        <label for="vid">Result number</label>
+        <input id="vid" name="id" inputmode="numeric" pattern="[0-9]*" required class="vinput" placeholder="e.g. 12" />
+        <button class="btn btn--dark" type="submit"><span>Recheck</span></button>
+      </form>
+      <ul class="checks" data-checks aria-live="polite"></ul>
+    </div>
+
+    <h2 class="h2 proof-h">On-chain results</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>Kind</th><th>Result</th><th>Job</th><th>Backend</th><th>Bit</th><th>Block</th><th>Tx</th><th></th></tr></thead>
+        <tbody data-rows><tr><td colspan="9">Loading</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="h2 proof-h">Quantum jobs</h2>
+    <p class="page__lead">Each job is one IBM Quantum run of a one-qubit circuit (Hadamard, then measure). The full bitstream is published as returned, in shot order. "Used" is how many bits results have taken so far, always from the start, never twice.</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Job ID</th><th>Source</th><th>Backend</th><th>Shots</th><th>Used</th><th>Finished (UTC)</th><th>Data</th></tr></thead>
+        <tbody data-jobs><tr><td colspan="7">Loading</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .proof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .big-addr { font-size: var(--t-s); overflow-wrap: anywhere; margin-top: 0.4rem; }
+  .links { display: flex; gap: 1rem; margin-top: 0.8rem; font-size: var(--t-s); }
+  .mini { display: grid; gap: 0.4rem; margin-top: 0.5rem; }
+  .mini > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--c-line); padding-bottom: 0.3rem; font-size: var(--t-s); }
+  .mini dt { color: var(--c-muted); }
+  .mini dd { text-align: right; overflow-wrap: anywhere; }
+  .verify { margin-bottom: calc(var(--u) * 6); }
+  .verify__form { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 0.8rem; }
+  .vinput { min-height: 48px; padding: 0 1rem; border-radius: var(--pill); border: 1px solid var(--c-line); width: 9rem; font-family: var(--f-mono); }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.5rem; margin-top: 1rem; }
+  .proof-h { font-size: var(--t-l); margin: calc(var(--u) * 4) 0 1rem; }
+</style>
+<style is:global>
+  .check { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.8rem; font-size: var(--t-s); }
+  .check b { font-family: var(--f-mono); }
+  .check .ok { color: #067647; } .check .no { color: #b42318; } .check .info { color: var(--c-muted); }
+  .check span:last-child { grid-column: 2; color: var(--c-muted); overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  import { getFeed, getHealth, getConfig, shortJob, shortHash, utc, ago } from '../lib/api';
+  import { verifyResult } from '../lib/verify';
+
+  onPage(() => {
+    const tbody = document.querySelector<HTMLElement>('[data-rows]');
+    if (!tbody) return;
+    let ledger = '';
+    let explorer = 'https://explorer.mainnet.chain.robinhood.com';
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const load = async () => {
+      try {
+        const [f, h] = await Promise.all([getFeed(100), getHealth()]);
+        explorer = f.explorer; ledger = f.ledger || '';
+        if (ledger) {
+          document.querySelector('[data-ledger]')!.textContent = ledger;
+          (document.querySelector('[data-l-exp]') as HTMLAnchorElement).href = `${explorer}/address/${ledger}`;
+          (document.querySelector('[data-l-src]') as HTMLAnchorElement).href = `https://repo.sourcify.dev/${h.chainId}/${ledger}`;
+          (document.querySelector('[data-ledger-links]') as HTMLElement).hidden = false;
+        }
+        document.querySelector('[data-h-ok]')!.textContent = h.ok ? 'Running' : 'Degraded';
+        document.querySelector('[data-h-block]')!.textContent = h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '–';
+        document.querySelector('[data-h-at]')!.textContent = h.indexer?.lastIndexedAt ? ago(h.indexer.lastIndexedAt) : '–';
+        document.querySelector('[data-h-tx]')!.textContent = h.keeper?.lastTxAt ? ago(h.keeper.lastTxAt) : '–';
+        tbody.innerHTML = f.rows.length ? f.rows.map((r) => `<tr><td>${r.id}</td><td>${r.kind}${r.external ? ' (direct)' : ''}</td><td>${r.kind === 'flip' ? r.outcome : `#${(r.result ?? 0) + 1} of ${r.entries ?? '?'}`}</td><td class="mono">${esc(shortJob(r.jobId))}</td><td class="mono">${esc(r.backend ?? '')}</td><td class="mono">${r.bitOffset}</td><td class="mono">${r.block ?? ''}</td><td><a href="${explorer}/tx/${r.fulfillTx}" target="_blank" rel="noopener">${shortHash(r.fulfillTx)}</a></td><td><a href="/proof?id=${r.id}#verify" data-recheck="${r.id}">Recheck</a></td></tr>`).join('') : '<tr><td colspan="9">No results yet.</td></tr>';
+        const jobs = await fetch('/api/jobs').then((r) => r.json());
+        document.querySelector('[data-jobs]')!.innerHTML = jobs.jobs.length ? jobs.jobs.slice().reverse().map((j: any) => `<tr><td class="mono">${esc(j.jobId)}</td><td>${j.source === 'ibm' ? 'IBM Quantum' : esc(j.source)}</td><td class="mono">${esc(j.backend)}</td><td>${j.shots}</td><td>${j.used}</td><td class="mono">${esc(utc(j.finished))}</td><td><a href="/api/job/${encodeURIComponent(j.jobId)}" target="_blank" rel="noopener">Bits (JSON)</a></td></tr>`).join('') : '<tr><td colspan="7">Waiting for the first job.</td></tr>';
+      } catch { tbody.innerHTML = '<tr><td colspan="9">Feed is reconnecting.</td></tr>'; }
+      try {
+        const c = await getConfig();
+        if (c.repo) document.querySelector('[data-c-repo]')!.innerHTML = `<a class="ulink" href="${esc(c.repo)}" target="_blank" rel="noopener">${esc(c.repo.replace('https://', ''))}</a>`;
+        if (c.commit) document.querySelector('[data-c-commit]')!.textContent = c.commit.slice(0, 10);
+      } catch {}
+    };
+    load();
+    const t = setInterval(load, 10000);
+
+    const form = document.querySelector<HTMLFormElement>('[data-vform]')!;
+    const list = document.querySelector<HTMLElement>('[data-checks]')!;
+    const run = async (id: number) => {
+      list.innerHTML = '<li class="check"><b class="info">…</b><span>Reading Robinhood Chain and the job data</span></li>';
+      try {
+        if (!ledger) await load();
+        const cs = await verifyResult(id, ledger);
+        list.innerHTML = cs.map((c) => `<li class="check"><b class="${c.ok === null ? 'info' : c.ok ? 'ok' : 'no'}">${c.ok === null ? 'INFO' : c.ok ? 'PASS' : 'FAIL'}</b><span>${esc(c.label)}</span><span>${esc(c.detail)}</span></li>`).join('');
+      } catch (e) { list.innerHTML = `<li class="check"><b class="no">ERR</b><span>${esc((e as Error).message)}</span></li>`; }
+    };
+    const onSubmit = (e: Event) => { e.preventDefault(); const id = Number(new FormData(form).get('id')); if (Number.isInteger(id) && id >= 0) run(id); };
+    form.addEventListener('submit', onSubmit);
+    const q = new URLSearchParams(location.search).get('id');
+    if (q && /^\d+$/.test(q)) { (form.querySelector('input') as HTMLInputElement).value = q; run(Number(q)); }
+    const onClick = (e: Event) => { const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-recheck]'); if (!a) return; e.preventDefault(); (form.querySelector('input') as HTMLInputElement).value = a.dataset.recheck!; run(Number(a.dataset.recheck)); form.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    tbody.addEventListener('click', onClick);
+    return () => { clearInterval(t); form.removeEventListener('submit', onSubmit); };
+  });
+</script>

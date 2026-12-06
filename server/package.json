@@ -1,0 +1,10 @@
+{
+  "name": "qflip-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Qflip API, keeper and indexer (Robinhood Chain 4663)",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node src/api.mjs" },
+  "dependencies": { "viem": "^2.31.0" }
+}

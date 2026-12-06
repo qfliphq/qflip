@@ -1,0 +1,281 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+const faq = [
+  ['Is it really a quantum computer?', 'Yes. Qflip runs a one-qubit circuit (a Hadamard gate, then a measurement) on IBM Quantum hardware through the IBM Quantum open plan. The job ID and backend name of every batch are public on the Proof page, together with the raw bits it returned.'],
+  ['Why does one job serve many flips?', 'IBM queues can take minutes. So Qflip runs one job with thousands of shots, keeps the bits in shot order, and gives each flip the next unused bit. Every bit is used once. Each result shows its job ID and the exact bit position, so you can check it against the published job data.'],
+  ['What is written on-chain?', 'Two events on Robinhood Chain per flip: Requested (who asked) and Fulfilled (the result, the job ID, the backend and the bit offset). The contract holds no funds and charges nothing.'],
+  ['Can the operator pick a result?', 'The bits are fetched before anyone asks, published in full, and handed out strictly in order. A skipped or reused bit would show up as a gap or a repeat in the offsets on-chain, which anyone can check.'],
+  ['What if IBM is down?', 'The site shows the source of every result. If the IBM queue stops, flips pause until the next job finishes. If a public quantum random source is ever used instead, it is named on the result.'],
+  ['Do I need a wallet?', 'No. Press Flip or paste a list on the Draw page. The Qflip keeper pays the gas and signs both transactions.'],
+];
+---
+<Base>
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero__stage">
+      <div class="coin" data-coin aria-hidden="true">
+        <div class="coin__fallback"><span>|0⟩</span></div>
+      </div>
+      <h1 id="h1" class="hero__title">
+        <span class="cap cap--glint" data-cap>Heads</span>{" "}
+        <span class="cap cap--plain" data-cap>or</span>{" "}
+        <span class="cap cap--blue" data-cap>tails,</span>{" "}
+        <br class="br-d" />
+        <span class="cap cap--plain" data-cap>called by a real</span>{" "}
+        <span class="cap cap--glint" data-cap>quantum computer</span>
+      </h1>
+      <p class="hero__live" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span data-live-cap>Reading the latest flip…</span></p>
+      <div class="hero__act">
+        <button class="flip" type="button" data-flip data-magnetic="0.2"><span class="flip__txt">Flip</span><span class="flip__sub">free · no wallet</span></button>
+        <a class="btn btn--ghost" href="/docs"><span>How it works</span></a>
+      </div>
+      <div class="result" data-result hidden aria-live="polite">
+        <p class="result__out" data-r-out></p>
+        <dl class="result__meta">
+          <div><dt>IBM job</dt><dd class="mono" data-r-job></dd></div>
+          <div><dt>Backend</dt><dd class="mono" data-r-backend></dd></div>
+          <div><dt>Bit</dt><dd class="mono" data-r-bit></dd></div>
+          <div><dt>Job finished</dt><dd class="mono" data-r-time></dd></div>
+        </dl>
+        <p class="result__links"><a class="ulink" data-r-tx target="_blank" rel="noopener" href="#">On-chain result</a><a class="ulink" data-r-proof href="/proof">Verify this flip</a></p>
+      </div>
+      <p class="hero__err" data-err role="alert" hidden></p>
+    </div>
+    <div class="hero__foot">
+      <p class="mono-label">Robinhood Chain · IBM Quantum</p>
+      <p class="mono-label"><span data-count>–</span> results on-chain</p>
+    </div>
+  </section>
+
+  <section class="tape" aria-label="Latest results">
+    <div class="tape__track" data-tape><span class="tape__item">Loading the live feed</span></div>
+  </section>
+
+  <section class="how" aria-labelledby="how-h" data-how>
+    <div class="how__pin">
+      <div class="how__head">
+        <p class="mono-label">How a flip happens</p>
+        <h2 id="how-h" class="h2" data-split="lines">Three steps, all of them public</h2>
+      </div>
+      <div class="how__body">
+        <svg class="circuit" viewBox="0 0 520 160" role="img" aria-label="Circuit: one qubit, a Hadamard gate, then a measurement into one classical bit">
+          <text x="8" y="66" class="c-lbl">q₀ |0⟩</text>
+          <line x1="80" y1="60" x2="500" y2="60" class="c-wire" data-wire />
+          <g data-gate-h><rect x="170" y="30" width="60" height="60" class="c-gate"/><text x="200" y="71" class="c-gtxt">H</text></g>
+          <g data-gate-m><rect x="330" y="30" width="60" height="60" class="c-gate c-gate--m"/><path d="M342 76 q18 -26 36 0" class="c-arc"/><line x1="360" y1="76" x2="374" y2="48" class="c-needle"/></g>
+          <line x1="360" y1="90" x2="360" y2="128" class="c-cwire" data-cwire />
+          <text x="372" y="140" class="c-lbl" data-bit>c₀ → 0 or 1</text>
+        </svg>
+        <ol class="steps">
+          <li class="step" data-step><span class="step__n mono">01</span><h3>You ask</h3><p>Press Flip, or paste a list on the Draw page. The keeper opens a request on Robinhood Chain right away, so the request exists before any outcome is picked.</p></li>
+          <li class="step" data-step><span class="step__n mono">02</span><h3>A qubit is measured</h3><p>A Hadamard gate puts one qubit into an equal mix of 0 and 1. Measuring it on IBM hardware gives a bit nobody can predict. Each job holds thousands of these bits.</p></li>
+          <li class="step" data-step><span class="step__n mono">03</span><h3>The result lands on-chain</h3><p>Your request takes the next unused bit. The Fulfilled event records the result with the IBM job ID, the backend and the bit offset, so anyone can recheck it.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="callit" aria-labelledby="call-h" data-callit>
+    <div class="callit__float" aria-hidden="true">
+      <span class="fcoin fcoin--a" data-float="0.6">|0⟩</span>
+      <span class="fcoin fcoin--b" data-float="-0.4">|1⟩</span>
+      <span class="fcoin fcoin--c" data-float="0.3">|1⟩</span>
+    </div>
+    <h2 id="call-h" class="sr-only">Call it</h2>
+    <p class="callit__mega" aria-hidden="true" data-callit-mega><span>Call it</span><span class="o">Call it</span><span>Call it</span></p>
+    <p class="callit__line" data-split="lines">The coin flip that even a quantum computer can't predict, because it is one.</p>
+  </section>
+
+  <section class="uses" aria-labelledby="uses-h">
+    <div class="uses__head">
+      <p class="mono-label">What people use it for</p>
+      <h2 id="uses-h" class="h2" data-split="lines">Any call that has to be fair</h2>
+    </div>
+    <ul class="uses__list">
+      <li data-reveal="up"><h3>Giveaway winners</h3><p>Paste the entries, get one winner, share the link. Everyone can see the list hash and the bits that picked it.</p></li>
+      <li data-reveal="up" data-delay="0.06"><h3>Raffles for a Pons community</h3><p>Pick holders or wallets from a list for a raffle, a whitelist or a prize, with a record on Robinhood Chain.</p></li>
+      <li data-reveal="up" data-delay="0.12"><h3>Heads or tails</h3><p>Settle a bet, pick who goes first, or just flip for fun. Ten seconds, no wallet.</p></li>
+    </ul>
+    <a class="btn btn--dark" href="/draw" data-magnetic="0.2"><span>Run a draw</span></a>
+  </section>
+
+  <section class="vs" aria-labelledby="vs-h">
+    <h2 id="vs-h" class="h2" data-split="lines">A bot's random number vs a measured qubit</h2>
+    <div class="vs__table" role="table" aria-label="Comparison">
+      <div class="vs__row vs__row--h" role="row"><span role="columnheader">Question</span><span role="columnheader">Typical bot draw</span><span role="columnheader">Qflip</span></div>
+      <div class="vs__row" role="row"><span role="cell">Where the randomness comes from</span><span role="cell">A seed on someone's server</span><span role="cell">A qubit measured on IBM Quantum</span></div>
+      <div class="vs__row" role="row"><span role="cell">Can you see the raw data?</span><span role="cell">No</span><span role="cell">Yes, every job's bits are public</span></div>
+      <div class="vs__row" role="row"><span role="cell">Is the result recorded?</span><span role="cell">A chat message</span><span role="cell">An event on Robinhood Chain</span></div>
+      <div class="vs__row" role="row"><span role="cell">Can the list be swapped later?</span><span role="cell">Nobody can tell</span><span role="cell">The list hash is on-chain first</span></div>
+    </div>
+  </section>
+
+  <section class="proofs" aria-labelledby="proof-h">
+    <div class="proofs__head">
+      <p class="mono-label">Live, checkable</p>
+      <h2 id="proof-h" class="h2" data-split="lines">Check it yourself in 30 seconds</h2>
+    </div>
+    <dl class="kpis" data-kpis>
+      <div><dt>Ledger contract</dt><dd class="mono" data-k-ledger>–</dd></div>
+      <div><dt>Last block read</dt><dd class="mono" data-k-block>–</dd></div>
+      <div><dt>Current IBM job</dt><dd class="mono" data-k-job>–</dd></div>
+      <div><dt>Unused quantum bits</dt><dd class="mono" data-k-bits>–</dd></div>
+    </dl>
+    <a class="btn btn--dark" href="/proof" data-magnetic="0.2"><span>Open the proof page</span></a>
+  </section>
+
+  <section class="token" aria-labelledby="token-h">
+    <p class="mono-label">${site.ticker}</p>
+    <h2 id="token-h" class="h2" data-split="lines">The coin behind the coin flip</h2>
+    <p class="token__p">${site.ticker} is the community token of Qflip on Pons. It has one job inside the tool: the holder draw. One button on the Draw page picks a winner among every wallet holding ${site.ticker}, using the same quantum bits and the same on-chain record as any other draw. Contracts and pools are left out, and the snapshot block is shown with the result.</p>
+    <p class="token__p">Flips and list draws stay free and work without the token. Holding it never changes a result.</p>
+  </section>
+
+  <section class="road" aria-labelledby="road-h">
+    <h2 id="road-h" class="h2" data-split="lines">Where it stands</h2>
+    <div class="road__cols">
+      <div><p class="tag tag--live">Live</p><ul><li>Coin flip from IBM Quantum bits</li><li>Fair draw from a pasted list</li><li>Ledger contract on Robinhood Chain</li><li>Proof page with raw job data</li><li>/flip and /draw in the Telegram group</li></ul></div>
+      <div><p class="tag">Building</p><ul><li>Holder draw among ${site.ticker} wallets (opens at launch)</li><li>Draws opened from other contracts</li></ul></div>
+      <div><p class="tag">Planned</p><ul><li>Shareable result pages with a card image</li></ul></div>
+    </div>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h" class="h2" data-split="lines">Questions, with honest answers</h2>
+    <div class="faq__list">
+      {faq.map(([q, a]) => (
+        <details class="faq__item"><summary><span>{q}</span><span class="faq__ic" aria-hidden="true"></span></summary><div class="faq__a"><p>{a}</p></div></details>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPage, prefersReducedMotion, isTouch, ease } from '../engine';
+  import type { Coin } from '../lib/coin';
+  import { getFeed, getHealth, postFlip, shortJob, shortHash, ago, utc, type Row } from '../lib/api';
+  gsap.registerPlugin(ScrollTrigger);
+
+  onPage(({ intro }) => {
+    const host = document.querySelector<HTMLElement>('[data-coin]');
+    if (!host) return;
+    const reduced = prefersReducedMotion();
+    let coin: Coin | null = null;
+    let alive = true;
+    import('../lib/coin').then(({ mountCoin, glOk }) => glOk() ? mountCoin(host, { reduced }) : null).then((c) => { if (!c) return; if (!alive) return c.destroy(); coin = c; host.classList.add('coin--gl'); });
+
+    // intro
+    if (!reduced) {
+      intro.add(gsap.from('[data-cap]', { scale: 0.6, autoAlpha: 0, duration: 1.1, ease: ease.out, stagger: 0.07 }), 0);
+      intro.add(gsap.from(host, { y: -40, autoAlpha: 0, duration: 1.2, ease: ease.out }), 0.1);
+      intro.add(gsap.from('.hero__act, .hero__live, .hero__foot', { y: 20, autoAlpha: 0, duration: 1, ease: ease.out, stagger: 0.08 }), 0.35);
+    }
+
+    // live capsule + tape + kpis
+    const cap = document.querySelector<HTMLElement>('[data-live-cap]')!;
+    const tape = document.querySelector<HTMLElement>('[data-tape]')!;
+    const count = document.querySelector<HTMLElement>('[data-count]')!;
+    let rows: Row[] = [];
+    let ci = 0;
+    let explorer = '';
+    const label = (r: Row) => r.kind === 'flip'
+      ? `${r.outcome?.toUpperCase()} · job ${shortJob(r.jobId)} · ${r.backend} · ${ago(r.at)}`
+      : `DRAW · #${(r.result ?? 0) + 1} of ${r.entries} · job ${shortJob(r.jobId)} · ${ago(r.at)}`;
+    const paintTape = () => {
+      if (!rows.length) { tape.innerHTML = '<span class="tape__item">No results yet. Be the first to flip.</span>'; return; }
+      const items = rows.slice(0, 16).map((r) => `<span class="tape__item"><b class="${r.outcome === 'tails' ? 't' : 'h'}">${r.kind === 'flip' ? (r.outcome === 'heads' ? '|0⟩ HEADS' : '|1⟩ TAILS') : 'DRAW'}</b> #${r.id} · ${shortJob(r.jobId)} · ${r.backend} · blk ${r.block}</span>`).join('');
+      tape.innerHTML = items + `<span aria-hidden="true" class="tape__dup">${items}</span>`;
+    };
+    const refresh = async () => {
+      try {
+        const f = await getFeed(30);
+        rows = f.rows; explorer = f.explorer;
+        count.textContent = String(f.total);
+        if (!rows.length) cap.textContent = 'No flips yet. Yours will be the first.';
+        paintTape();
+      } catch { cap.textContent = 'Live feed is reconnecting'; }
+      try {
+        const h = await getHealth();
+        const set = (k: string, v: string) => { const el = document.querySelector(`[data-k-${k}]`); if (el) el.textContent = v; };
+        set('ledger', h.ledger ? shortHash(h.ledger) : 'deploying');
+        set('block', h.indexer?.lastBlock ? `#${h.indexer.lastBlock}` : '–');
+        set('job', h.pool?.jobId ? `${shortJob(h.pool.jobId)} · ${h.pool.backend}` : 'waiting for IBM');
+        set('bits', h.pool ? String(h.pool.remainingBits) : '–');
+      } catch {}
+    };
+    refresh();
+    const poll = setInterval(refresh, 8000);
+    const cycle = setInterval(() => { if (rows.length && !busy) { cap.textContent = label(rows[ci++ % Math.min(rows.length, 8)]); } }, 2400);
+
+    // FLIP
+    const btn = document.querySelector<HTMLButtonElement>('[data-flip]')!;
+    const res = document.querySelector<HTMLElement>('[data-result]')!;
+    const err = document.querySelector<HTMLElement>('[data-err]')!;
+    let busy = false;
+    const onFlip = async () => {
+      if (busy) return;
+      busy = true; btn.disabled = true; err.hidden = true;
+      btn.querySelector('.flip__txt')!.textContent = 'Measuring';
+      cap.textContent = 'Asking the chain, then measuring a qubit…';
+      coin?.spin();
+      try {
+        const r = await postFlip();
+        await coin?.collapse(r.result === 1 ? 1 : 0);
+        const out = r.outcome === 'heads' ? 'Heads |0⟩' : 'Tails |1⟩';
+        res.querySelector('[data-r-out]')!.textContent = out;
+        res.querySelector('[data-r-job]')!.textContent = r.jobId ?? '';
+        res.querySelector('[data-r-backend]')!.textContent = r.backend ?? '';
+        res.querySelector('[data-r-bit]')!.textContent = `#${r.bitOffset}`;
+        res.querySelector('[data-r-time]')!.textContent = utc(r.jobFinished);
+        (res.querySelector('[data-r-tx]') as HTMLAnchorElement).href = `${explorer || 'https://explorer.mainnet.chain.robinhood.com'}/tx/${r.fulfillTx}`;
+        (res.querySelector('[data-r-proof]') as HTMLAnchorElement).href = `/proof?id=${r.id}`;
+        res.hidden = false;
+        cap.textContent = `${(r.outcome ?? '').toUpperCase()} · job ${shortJob(r.jobId)} · ${r.backend} · just now`;
+        if (!reduced) gsap.from(res, { y: 16, autoAlpha: 0, duration: 0.7, ease: ease.out });
+        refresh();
+      } catch (e) {
+        coin?.idle();
+        err.textContent = (e as Error).message;
+        err.hidden = false;
+      } finally {
+        busy = false; btn.disabled = false;
+        btn.querySelector('.flip__txt')!.textContent = 'Flip again';
+      }
+    };
+    btn.addEventListener('click', onFlip);
+
+    // scroll scenes
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const how = document.querySelector<HTMLElement>('[data-how]')!;
+      const tl = gsap.timeline({ scrollTrigger: { trigger: how, start: 'top top', end: () => `+=${innerHeight * (innerWidth < 768 ? 1.2 : 2)}`, pin: '.how__pin', scrub: 0.6, invalidateOnRefresh: true } });
+      tl.from('[data-wire]', { scaleX: 0, transformOrigin: 'left center', duration: 1 })
+        .from('[data-step]:nth-child(1)', { autoAlpha: 0.15, x: 30, duration: 0.6 }, 0)
+        .from('[data-gate-h]', { autoAlpha: 0, scale: 0.4, transformOrigin: '200px 60px', duration: 0.6 }, 0.6)
+        .from('[data-step]:nth-child(2)', { autoAlpha: 0.15, x: 30, duration: 0.6 }, 0.9)
+        .from('[data-gate-m]', { autoAlpha: 0, scale: 0.4, transformOrigin: '360px 60px', duration: 0.6 }, 1.3)
+        .from('[data-cwire]', { scaleY: 0, transformOrigin: 'center top', duration: 0.4 }, 1.7)
+        .from('[data-bit]', { autoAlpha: 0, duration: 0.3 }, 1.9)
+        .from('[data-step]:nth-child(3)', { autoAlpha: 0.15, x: 30, duration: 0.6 }, 1.9);
+      gsap.fromTo('[data-callit-mega]', { xPercent: 4 }, { xPercent: -38, ease: 'none', scrollTrigger: { trigger: '[data-callit]', start: 'top bottom', end: 'bottom top', scrub: true } });
+      gsap.utils.toArray<HTMLElement>('[data-float]').forEach((el) => {
+        gsap.fromTo(el, { yPercent: 40 * parseFloat(el.dataset.float!) }, { yPercent: -120 * parseFloat(el.dataset.float!), ease: 'none', scrollTrigger: { trigger: '[data-callit]', start: 'top bottom', end: 'bottom top', scrub: true } });
+      });
+    });
+    let unpt = () => {};
+    if (!reduced && !isTouch()) {
+      const fl = gsap.utils.toArray<HTMLElement>('[data-float]').map((el) => ({ el, k: parseFloat(el.dataset.float!), x: gsap.quickTo(el, 'x', { duration: 1, ease: 'power3.out' }) }));
+      const pm = (e: PointerEvent) => { const dx = e.clientX / innerWidth - 0.5; fl.forEach((f) => f.x(dx * 80 * f.k)); };
+      addEventListener('pointermove', pm, { passive: true });
+      unpt = () => removeEventListener('pointermove', pm);
+    }
+
+    return () => {
+      alive = false; clearInterval(poll); clearInterval(cycle); unpt(); mm.revert();
+      btn.removeEventListener('click', onFlip);
+      coin?.destroy(); coin = null;
+    };
+  });
+</script>

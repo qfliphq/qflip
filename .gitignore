@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+*.key
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
